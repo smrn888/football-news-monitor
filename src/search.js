@@ -11,14 +11,15 @@ export default async function handler(req, res) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          api_key: apiKey,
-          query,
-          search_depth: "advanced",
-          topic: "news",
-          max_results: 20,
-          time_range: `${fromDate}T00:00:00Z/${toDate}T23:59:59Z`,
-          include_answer: false,
-          include_raw_content: false,
+        api_key: apiKey,
+        query,
+        search_depth: "advanced",
+        topic: "news",
+        max_results: 20,
+        start_date: fromDate,
+        end_date: toDate,
+        include_answer: false,
+        include_raw_content: false,
         }),
       });
       const text = await response.text();
