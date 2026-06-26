@@ -414,17 +414,46 @@ export default function FootballNewsMonitor() {
       const data = await response.json();
       const rawText = data?.choices?.[0]?.message?.content || "";
 
-      let cleaned = rawText.replace(/```json|```/g, "").trim();
+            let cleaned = rawText.replace(/```json|```/g, "").trim();
       let parsed;
-      const startArr = cleaned.indexOf("[");
-      const endArr = cleaned.lastIndexOf("]");
-      const startObj = cleaned.indexOf("{");
-      const endObj = cleaned.lastIndexOf("}");
 
-      if (startArr !== -1 && endArr !== -1 && (startObj === -1 || startArr < startObj)) {
-        parsed = JSON.parse(cleaned.slice(startArr, endArr + 1));
-      } else if (startObj !== -1 && endObj !== -1) {
-        const obj = JSON.parse(cleaned.slice(startObj, endObj + 1));
+      function extractBalanced(text, openChar, closeChar) {
+        const start = text.indexOf(openChar);
+        if (start === -1) return null;
+        let depth = 0;
+        let inString = false;
+        let escape = false;
+        for (let i = start; i < text.length; i++) {
+          const ch = text[i];
+          if (escape) {
+            escape = false;
+            continue;
+          }
+          if (ch === "\\") {
+            escape = true;
+            continue;
+          }
+          if (ch === '"') {
+            inString = !inString;
+            continue;
+          }
+          if (inString) continue;
+          if (ch === openChar) depth++;
+          if (ch === closeChar) {
+            depth--;
+            if (depth === 0) return text.slice(start, i + 1);
+          }
+        }
+        return null;
+      }
+
+      const arrSlice = extractBalanced(cleaned, "[", "]");
+      const objSlice = extractBalanced(cleaned, "{", "}");
+
+      if (arrSlice) {
+        parsed = JSON.parse(arrSlice);
+      } else if (objSlice) {
+        const obj = JSON.parse(objSlice);
         parsed = Object.values(obj).find((v) => Array.isArray(v)) || [];
       } else {
         throw new Error("no-json-found");
